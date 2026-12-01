@@ -3,177 +3,518 @@
   "type": "device",
   "name": "AcuRite",
   "description": {
-    "en": "Stations météo AcuRite",
-    "fr": "Intégration AcuRite pour Gladys Assistant.",
-    "de": "AcuRite-Integration für Gladys Assistant.",
-    "es": "Integración de AcuRite para Gladys Assistant."
+    "en": "AcuRite weather stations and sensors in Gladys, through your My AcuRite account.",
+    "fr": "Stations météo et capteurs AcuRite dans Gladys, via votre compte My AcuRite.",
+    "de": "AcuRite-Wetterstationen und -Sensoren in Gladys, über Ihr My-AcuRite-Konto.",
+    "es": "Estaciones meteorológicas y sensores AcuRite en Gladys, con su cuenta My AcuRite."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-acurite:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-acurite/main/cover.png",
   "categories": ["environment"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your My AcuRite account",
+        "fr": "Votre compte My AcuRite",
+        "de": "Ihr My-AcuRite-Konto",
+        "es": "Su cuenta My AcuRite"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Gladys reads the readings your AcuRite hub (Access, smartHUB) uploads to My AcuRite, about every five minutes. Enter the email and password you use on myacurite.com.",
+        "fr": "Gladys lit les relevés que votre hub AcuRite (Access, smartHUB) envoie à My AcuRite, environ toutes les cinq minutes. Saisissez l'e-mail et le mot de passe utilisés sur myacurite.com.",
+        "de": "Gladys liest die Messwerte, die Ihr AcuRite-Hub (Access, smartHUB) etwa alle fünf Minuten an My AcuRite sendet. Geben Sie die E-Mail-Adresse und das Passwort von myacurite.com ein.",
+        "es": "Gladys lee los datos que su hub AcuRite (Access, smartHUB) envía a My AcuRite, cada cinco minutos aproximadamente. Introduzca el correo y la contraseña de myacurite.com."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www.myacurite.com",
+          "label": {
+            "en": "My AcuRite",
+            "fr": "My AcuRite",
+            "de": "My AcuRite",
+            "es": "My AcuRite"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "email",
+      "type": "string",
+      "label": {
+        "en": "Email",
+        "fr": "E-mail",
+        "de": "E-Mail",
+        "es": "Correo electrónico"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "placeholder": {
+        "en": "you@example.com",
+        "fr": "vous@exemple.fr",
+        "de": "sie@beispiel.de",
+        "es": "usted@ejemplo.es"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "required": true
     },
     {
-      "key": "unit",
+      "key": "units",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Units",
+        "fr": "Unités",
+        "de": "Einheiten",
+        "es": "Unidades"
+      },
+      "description": {
+        "en": "Units of the values in Gladys, whatever My AcuRite displays. The pressure is always in hPa.",
+        "fr": "Unités des valeurs dans Gladys, quel que soit l'affichage de My AcuRite. La pression est toujours en hPa.",
+        "de": "Einheiten der Werte in Gladys, unabhängig von der Anzeige in My AcuRite. Der Luftdruck ist immer in hPa.",
+        "es": "Unidades de los valores en Gladys, sea cual sea la de My AcuRite. La presión siempre está en hPa."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "metric",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "metric",
+          "label": {
+            "en": "Metric (°C, km/h, mm)",
+            "fr": "Métrique (°C, km/h, mm)",
+            "de": "Metrisch (°C, km/h, mm)",
+            "es": "Métrico (°C, km/h, mm)"
+          }
+        },
+        {
+          "value": "imperial",
+          "label": {
+            "en": "Imperial (°F, mph, in)",
+            "fr": "Impérial (°F, mph, in)",
+            "de": "Imperial (°F, mph, in)",
+            "es": "Imperial (°F, mph, in)"
+          }
+        }
       ]
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often My AcuRite is read, in seconds. The hubs upload about every five minutes.",
+        "fr": "Fréquence de lecture de My AcuRite, en secondes. Les hubs envoient leurs relevés environ toutes les cinq minutes.",
+        "de": "Wie oft My AcuRite gelesen wird, in Sekunden. Die Hubs senden etwa alle fünf Minuten.",
+        "es": "Frecuencia de lectura de My AcuRite, en segundos. Los hubs envían datos cada cinco minutos aproximadamente."
       },
       "required": false,
       "default": 300,
       "min": 60,
       "max": 3600
+    },
+    {
+      "key": "offline_after",
+      "type": "number",
+      "label": {
+        "en": "Offline after (min)",
+        "fr": "Hors ligne après (min)",
+        "de": "Offline nach (min)",
+        "es": "Sin conexión tras (min)"
+      },
+      "description": {
+        "en": "A sensor that has not reported for this many minutes is considered offline.",
+        "fr": "Un capteur sans relevé depuis ce nombre de minutes est considéré hors ligne.",
+        "de": "Ein Sensor, der so viele Minuten nichts gemeldet hat, gilt als offline.",
+        "es": "Un sensor sin datos durante estos minutos se considera sin conexión."
+      },
+      "required": false,
+      "default": 120,
+      "min": 15,
+      "max": 1440
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "lightning_detected",
+      "label": {
+        "en": "Lightning detected",
+        "fr": "Foudre détectée",
+        "de": "Blitz erkannt",
+        "es": "Rayo detectado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "An AcuRite lightning sensor counted new strikes since the previous refresh.",
+        "fr": "Un détecteur de foudre AcuRite a compté de nouveaux impacts depuis le rafraîchissement précédent.",
+        "de": "Ein AcuRite-Blitzsensor hat seit der letzten Aktualisierung neue Einschläge gezählt.",
+        "es": "Un sensor de rayos AcuRite contó nuevas descargas desde la actualización anterior."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Sensor",
+            "fr": "Capteur",
+            "de": "Sensor",
+            "es": "Sensor"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "strikes",
+          "type": "number",
+          "label": {
+            "en": "New strikes",
+            "fr": "Nouveaux impacts",
+            "de": "Neue Einschläge",
+            "es": "Nuevas descargas"
+          }
         },
         {
-          "key": "target",
+          "key": "distance",
+          "type": "number",
+          "label": {
+            "en": "Last strike distance",
+            "fr": "Distance du dernier impact",
+            "de": "Entfernung des letzten Einschlags",
+            "es": "Distancia de la última descarga"
+          }
+        },
+        {
+          "key": "distance_unit",
+          "type": "string",
+          "label": {
+            "en": "Distance unit",
+            "fr": "Unité de distance",
+            "de": "Entfernungseinheit",
+            "es": "Unidad de distancia"
+          }
+        },
+        {
+          "key": "station",
+          "type": "string",
+          "label": {
+            "en": "Sensor name",
+            "fr": "Nom du capteur",
+            "de": "Sensorname",
+            "es": "Nombre del sensor"
+          }
+        }
+      ]
+    },
+    {
+      "key": "station_status_changed",
+      "label": {
+        "en": "Sensor online or offline",
+        "fr": "Capteur en ligne ou hors ligne",
+        "de": "Sensor online oder offline",
+        "es": "Sensor en línea o sin conexión"
+      },
+      "description": {
+        "en": "An AcuRite sensor stopped reporting to its hub, or reports again.",
+        "fr": "Un capteur AcuRite a cessé d'envoyer ses relevés à son hub, ou les envoie de nouveau.",
+        "de": "Ein AcuRite-Sensor meldet seinem Hub nichts mehr oder meldet sich wieder.",
+        "es": "Un sensor AcuRite dejó de enviar datos a su hub, o vuelve a enviarlos."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Sensor",
+            "fr": "Capteur",
+            "de": "Sensor",
+            "es": "Sensor"
+          }
+        },
+        {
+          "key": "status",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "New status",
+            "fr": "Nouvel état",
+            "de": "Neuer Status",
+            "es": "Nuevo estado"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "offline",
+              "label": {
+                "en": "Offline",
+                "fr": "Hors ligne",
+                "de": "Offline",
+                "es": "Sin conexión"
+              }
+            },
+            {
+              "value": "online",
+              "label": {
+                "en": "Back online",
+                "fr": "De nouveau en ligne",
+                "de": "Wieder online",
+                "es": "De nuevo en línea"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "status",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "New status",
+            "fr": "Nouvel état",
+            "de": "Neuer Status",
+            "es": "Nuevo estado"
+          }
+        },
+        {
+          "key": "station",
+          "type": "string",
+          "label": {
+            "en": "Sensor name",
+            "fr": "Nom du capteur",
+            "de": "Sensorname",
+            "es": "Nombre del sensor"
+          }
+        },
+        {
+          "key": "last_check_in",
+          "type": "string",
+          "label": {
+            "en": "Last report",
+            "fr": "Dernier relevé",
+            "de": "Letzte Meldung",
+            "es": "Último dato"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh_stations",
+      "label": {
+        "en": "Refresh the AcuRite sensors",
+        "fr": "Rafraîchir les capteurs AcuRite",
+        "de": "AcuRite-Sensoren aktualisieren",
+        "es": "Actualizar los sensores AcuRite"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Read My AcuRite now instead of waiting for the next refresh.",
+        "fr": "Lit My AcuRite tout de suite au lieu d'attendre le prochain rafraîchissement.",
+        "de": "Liest My AcuRite sofort, statt auf die nächste Aktualisierung zu warten.",
+        "es": "Lee My AcuRite ahora en lugar de esperar a la próxima actualización."
+      },
+      "timeout_seconds": 60,
+      "outputs": [
+        {
+          "key": "stations",
+          "type": "number",
+          "label": {
+            "en": "Sensors read",
+            "fr": "Capteurs lus",
+            "de": "Gelesene Sensoren",
+            "es": "Sensores leídos"
+          }
+        },
+        {
+          "key": "offline",
+          "type": "number",
+          "label": {
+            "en": "Offline sensors",
+            "fr": "Capteurs hors ligne",
+            "de": "Offline-Sensoren",
+            "es": "Sensores sin conexión"
+          }
+        }
+      ]
+    },
+    {
+      "key": "get_station_summary",
+      "label": {
+        "en": "Get the AcuRite readings",
+        "fr": "Obtenir les relevés AcuRite",
+        "de": "AcuRite-Messwerte abrufen",
+        "es": "Obtener los datos de AcuRite"
+      },
+      "description": {
+        "en": "Last readings of a sensor, as values and as a one-line summary for a message.",
+        "fr": "Derniers relevés d'un capteur, en valeurs et en résumé d'une ligne pour un message.",
+        "de": "Letzte Messwerte eines Sensors, als Werte und als einzeilige Zusammenfassung für eine Nachricht.",
+        "es": "Últimos datos de un sensor, como valores y como resumen de una línea para un mensaje."
+      },
+      "timeout_seconds": 60,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Sensor",
+            "fr": "Capteur",
+            "de": "Sensor",
+            "es": "Sensor"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "summary",
+          "type": "string",
+          "label": {
+            "en": "Summary",
+            "fr": "Résumé",
+            "de": "Zusammenfassung",
+            "es": "Resumen"
+          }
+        },
+        {
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Temperature",
+            "fr": "Température",
+            "de": "Temperatur",
+            "es": "Temperatura"
+          }
+        },
+        {
+          "key": "humidity",
+          "type": "number",
+          "label": {
+            "en": "Humidity",
+            "fr": "Humidité",
+            "de": "Luftfeuchtigkeit",
+            "es": "Humedad"
+          }
+        },
+        {
+          "key": "wind_speed",
+          "type": "number",
+          "label": {
+            "en": "Wind speed",
+            "fr": "Vitesse du vent",
+            "de": "Windgeschwindigkeit",
+            "es": "Velocidad del viento"
+          }
+        },
+        {
+          "key": "rainfall",
+          "type": "number",
+          "label": {
+            "en": "Rainfall",
+            "fr": "Pluie",
+            "de": "Niederschlag",
+            "es": "Lluvia"
+          }
+        },
+        {
+          "key": "pressure",
+          "type": "number",
+          "label": {
+            "en": "Pressure (hPa)",
+            "fr": "Pression (hPa)",
+            "de": "Luftdruck (hPa)",
+            "es": "Presión (hPa)"
+          }
+        },
+        {
+          "key": "online",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Online",
+            "fr": "En ligne",
+            "de": "Online",
+            "es": "En línea"
+          }
+        },
+        {
+          "key": "battery_low",
+          "type": "boolean",
+          "label": {
+            "en": "Low battery",
+            "fr": "Pile faible",
+            "de": "Batterie schwach",
+            "es": "Batería baja"
+          }
+        },
+        {
+          "key": "last_check_in",
+          "type": "string",
+          "label": {
+            "en": "Last report",
+            "fr": "Dernier relevé",
+            "de": "Letzte Meldung",
+            "es": "Último dato"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "station_overview",
+      "label": {
+        "en": "AcuRite station",
+        "fr": "Station AcuRite",
+        "de": "AcuRite-Station",
+        "es": "Estación AcuRite"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Main readings, connection, battery and last report of an AcuRite sensor.",
+        "fr": "Relevés principaux, connexion, pile et dernier relevé d'un capteur AcuRite.",
+        "de": "Wichtigste Messwerte, Verbindung, Batterie und letzte Meldung eines AcuRite-Sensors.",
+        "es": "Datos principales, conexión, batería y último dato de un sensor AcuRite."
+      },
+      "icon": "cloud-drizzle",
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Sensor (the first one if empty)",
+            "fr": "Capteur (le premier si vide)",
+            "de": "Sensor (der erste, wenn leer)",
+            "es": "Sensor (el primero si está vacío)"
+          }
+        }
+      ],
+      "action_timeout_seconds": 60
     }
   ]
 }

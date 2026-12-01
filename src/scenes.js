@@ -1,41 +1,55 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
+// Scene actions (manifest `scene_actions`), registered by index.js with
+// `gladys.onSceneAction(key, ...)`. Each handler receives
+// `{ gladys, service, fields }` — `fields` RESOLVED by the core — and returns
+// the declared `outputs` (scalars only).
 //
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
-//
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// The scene TRIGGERS (`lightning_detected`, `station_status_changed`) are
+// fired by the periodic read, see src/service.js. A read asked by a scene
+// never fires them itself: a scene bound to the event would loop.
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
+import { findStation } from './devices/index.js';
+import { isBatteryLow, isOnline } from './devices/station.js';
+import { stationSummary, valueOf } from './summary.js';
 
 const logger = createLogger({ name: 'scenes' });
 
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  // Read My AcuRite now instead of waiting for the next refresh.
+  async refresh_stations({ service }) {
+    logger.info('Scene action refresh_stations');
+    const { stations, offline } = await service.refresh({ emitEvents: false });
+    return { stations, offline };
+  },
+
+  // The last values of one sensor, for a message or a condition of the scene.
+  async get_station_summary({ gladys, service, fields }) {
+    logger.info(`Scene action get_station_summary <- ${fields.device}`);
+    let station = findStation(gladys, service.getStations(), fields.device);
+    if (!station && service.getStatus().lastRefreshAt === null) {
+      // Nothing read yet (the integration just started): read once.
+      await service.refresh({ emitEvents: false });
+      station = findStation(gladys, service.getStations(), fields.device);
+    }
+    if (!station) {
+      throw new Error(`Unknown AcuRite sensor ${fields.device}`);
+    }
+    const config = service.getConfig();
+    const outputs = {
+      summary: stationSummary(station, config),
+      online: isOnline(station, config) !== false,
+      battery_low: isBatteryLow(station),
+      last_check_in: station.lastCheckIn ?? '',
+    };
+    // A value the sensor does not measure is left out rather than sent as 0.
+    for (const key of ['temperature', 'humidity', 'wind_speed', 'rainfall', 'pressure']) {
+      const value = valueOf(station, key, config);
+      if (value !== null) {
+        outputs[key] = value;
+      }
+    }
+    return outputs;
   },
 };

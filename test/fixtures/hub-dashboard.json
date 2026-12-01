@@ -1,0 +1,144 @@
+{
+  "id": 4321,
+  "name": "Home",
+  "latitude": "45.5017",
+  "longitude": "-73.5673",
+  "elevation": 120,
+  "elevation_unit": "ft",
+  "timezone": "America/Toronto",
+  "country": "CA",
+  "devices": [
+    {
+      "id": 987654,
+      "name": "Backyard",
+      "model_code": "Atlas",
+      "placement_code": "Outdoor",
+      "status_code": "Active",
+      "battery_level": "Normal",
+      "signal_strength": 4,
+      "last_check_in_at": "2026-12-01T21:55:00.000+00:00",
+      "timezone": "America/Toronto",
+      "sensors": [
+        {
+          "id": 1,
+          "sensor_code": "Temperature",
+          "sensor_name": "Temperature",
+          "last_reading_value": "68.0",
+          "chart_unit": "F"
+        },
+        {
+          "id": 2,
+          "sensor_code": "Humidity",
+          "sensor_name": "Humidity",
+          "last_reading_value": "54",
+          "chart_unit": "%"
+        },
+        {
+          "id": 3,
+          "sensor_code": "Dew Point",
+          "sensor_name": "Dew Point",
+          "last_reading_value": "50.9",
+          "chart_unit": "F"
+        },
+        {
+          "id": 4,
+          "sensor_code": "Barometric Pressure",
+          "sensor_name": "Barometric Pressure",
+          "last_reading_value": "29.92",
+          "chart_unit": "inHg"
+        },
+        {
+          "id": 5,
+          "sensor_code": "Wind Speed",
+          "sensor_name": "Wind Speed",
+          "last_reading_value": "10",
+          "chart_unit": "mph"
+        },
+        {
+          "id": 6,
+          "sensor_code": "Wind Speed Average",
+          "sensor_name": "Wind Speed Average",
+          "last_reading_value": "6.2",
+          "chart_unit": "mph"
+        },
+        {
+          "id": 7,
+          "sensor_code": "Wind Direction",
+          "sensor_name": "Wind Direction",
+          "last_reading_value": "225",
+          "chart_unit": "°",
+          "wind_direction": { "abbreviation": "SW", "point": "Southwest" }
+        },
+        {
+          "id": 8,
+          "sensor_code": "Rainfall",
+          "sensor_name": "Rainfall",
+          "last_reading_value": "0.12",
+          "chart_unit": "in"
+        },
+        {
+          "id": 9,
+          "sensor_code": "UV Index",
+          "sensor_name": "UV Index",
+          "last_reading_value": "3",
+          "chart_unit": ""
+        },
+        {
+          "id": 10,
+          "sensor_code": "Light Intensity",
+          "sensor_name": "Light Intensity",
+          "last_reading_value": "21500",
+          "chart_unit": "lux"
+        },
+        {
+          "id": 11,
+          "sensor_code": "Lightning Strike Count",
+          "sensor_name": "Lightning Strike Count",
+          "last_reading_value": "2",
+          "chart_unit": ""
+        },
+        {
+          "id": 12,
+          "sensor_code": "Lightning Last Strike Distance",
+          "sensor_name": "Lightning Last Strike Distance",
+          "last_reading_value": "6",
+          "chart_unit": "mi"
+        },
+        {
+          "id": 13,
+          "sensor_code": "Interference",
+          "sensor_name": "Interference",
+          "last_reading_value": "0",
+          "chart_unit": ""
+        },
+        null
+      ]
+    },
+    {
+      "id": 123456,
+      "name": "Small Bath",
+      "model_code": "2in1T",
+      "status_code": "Active",
+      "battery_level": "Low",
+      "signal_strength": 3,
+      "last_check_in_at": "2026-12-01T21:57:00.000+00:00",
+      "sensors": [
+        {
+          "id": 20,
+          "sensor_code": "Temperature",
+          "sensor_name": "Temperature",
+          "last_reading_value": "20.5",
+          "chart_unit": "C"
+        },
+        {
+          "id": 21,
+          "sensor_code": "Humidity",
+          "sensor_name": "Humidity",
+          "last_reading_value": "",
+          "chart_unit": "%"
+        }
+      ],
+      "wired_sensors": null
+    }
+  ]
+}

@@ -22,10 +22,18 @@ Include, when you can:
 The fix ships as a new version of the integration, and the advisory is published
 once users can update.
 
+## Credentials
+
+The integration stores the My AcuRite email and password in the Gladys
+configuration (the password as a secret field) and sends them only to
+`marapi.myacurite.com`, over HTTPS. It never logs the password nor the My
+AcuRite session token.
+
 ## Scope
 
 In scope: the code of this repository and the Docker image it publishes.
 
 Out of scope: Gladys Assistant itself (report to
 [GladysAssistant/Gladys](https://github.com/GladysAssistant/Gladys/security)) and
-the third-party services and APIs this integration talks to.
+the third-party services and APIs this integration talks to (My AcuRite: report
+to AcuRite / Chaney Instrument Co.).

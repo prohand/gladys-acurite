@@ -1,167 +1,265 @@
 // -----------------------------------------------------------------------------
-// Dashboard widgets (SDK v0.14+, Gladys 5.1+).
+// Dashboard widgets (manifest `widgets`), registered by index.js with
+// `gladys.onWidgetGet` / `gladys.onWidgetAction`.
 //
-// A widget puts the integration's own data on the Gladys dashboard without a
-// dedicated core widget. The manifest `widgets` field declares its identity
-// (key, label, icon, optional per-instance `settings`); at runtime the
-// integration returns a DECLARATIVE content — `text`, `value`, `gauge`,
-// `status`, `chart`, `card-list`, `image`, `button` — that the core renders
-// with its own theme, dark mode and translations. No HTML, no CSS.
-//
-// Each entry of WIDGETS is keyed by the widget `key` and exposes:
-//   - get(gladys, { settings, language, units, config }): the content,
-//     registered by index.js with `gladys.onWidgetGet(key, ...)`;
-//   - action(gladys, { actionKey, params, settings, config }) (optional): a
-//     tapped `button` carrying an `action`, registered with
-//     `gladys.onWidgetAction`.
-//
-// Check your contents in the tests with `validateWidgetContent` (exported by
-// the SDK, see test/widgets.test.js), or run with DEBUG=gladys-integration-sdk
-// to have the SDK log every violation of the vocabulary and the budget.
+// `station_overview`: the main readings of one AcuRite sensor (the one picked
+// in the widget settings, or the first of the account), its connection,
+// battery and last report, and a button to read My AcuRite now.
 // -----------------------------------------------------------------------------
 
-import {
-  createLogger,
-  DEVICE_FEATURE_CATEGORIES,
-  DEVICE_TRANSPORTS,
-  WIDGET_COLORS,
-} from '@gladysassistant/integration-sdk';
-import { identifyDevice } from './devices/index.js';
-import { weatherStation } from './devices/weatherStation.js';
-import { plug } from './devices/plug.js';
-import { light } from './devices/light.js';
+import { createLogger, WIDGET_COLORS } from '@gladysassistant/integration-sdk';
+import { findStation } from './devices/index.js';
+import { isBatteryLow, isOnline, stationIds } from './devices/station.js';
+import { QUANTITIES } from './acurite/sensors.js';
+import { unitSymbol, valueOf, windDirectionLabel } from './summary.js';
+import { STATUS_MESSAGES } from './service.js';
 
 const logger = createLogger({ name: 'widgets' });
 
-// Widget key, as declared in the manifest `widgets` field.
-export const DEMO_STATUS_WIDGET = 'demo_status';
+export const STATION_OVERVIEW_WIDGET = 'station_overview';
 
-// Keys of the `button` actions the demo_status content declares.
-const DEMO_STATUS_ACTIONS = { IDENTIFY_LIGHT: 'identify_light' };
+const WIDGET_ACTIONS = { REFRESH: 'refresh' };
 
-// How the plug transport reads in the status list.
-const TRANSPORT_STATUS = {
-  [DEVICE_TRANSPORTS.LOCAL]: { value: { en: 'Local', fr: 'Locale' }, color: WIDGET_COLORS.SUCCESS },
-  [DEVICE_TRANSPORTS.CLOUD]: { value: { en: 'Cloud', fr: 'Cloud' }, color: WIDGET_COLORS.INFO },
-  [DEVICE_TRANSPORTS.UNREACHABLE]: {
-    value: { en: 'Unreachable', fr: 'Injoignable' },
-    color: WIDGET_COLORS.DANGER,
+// The tiles, in order of importance: the first five the sensor measures are
+// shown (with the heading, the status list and the button, the content stays
+// within the 8 components of the widget budget).
+const TILES = [
+  {
+    key: 'temperature',
+    quantity: QUANTITIES.TEMPERATURE,
+    icon: 'thermometer',
+    label: { en: 'Temperature', fr: 'Température', de: 'Temperatur', es: 'Temperatura' },
+  },
+  {
+    key: 'humidity',
+    quantity: QUANTITIES.HUMIDITY,
+    icon: 'droplet',
+    label: { en: 'Humidity', fr: 'Humidité', de: 'Luftfeuchtigkeit', es: 'Humedad' },
+  },
+  {
+    key: 'wind_speed',
+    quantity: QUANTITIES.SPEED,
+    icon: 'wind',
+    label: { en: 'Wind', fr: 'Vent', de: 'Wind', es: 'Viento' },
+  },
+  {
+    key: 'rainfall',
+    quantity: QUANTITIES.RAIN,
+    icon: 'cloud-rain',
+    label: { en: 'Rain', fr: 'Pluie', de: 'Regen', es: 'Lluvia' },
+  },
+  {
+    key: 'pressure',
+    quantity: QUANTITIES.PRESSURE,
+    icon: 'activity',
+    label: { en: 'Pressure', fr: 'Pression', de: 'Luftdruck', es: 'Presión' },
+  },
+  {
+    key: 'uv_index',
+    quantity: QUANTITIES.UV,
+    icon: 'sun',
+    label: { en: 'UV index', fr: 'Indice UV', de: 'UV-Index', es: 'Índice UV' },
+  },
+  {
+    key: 'feels_like',
+    quantity: QUANTITIES.TEMPERATURE,
+    icon: 'thermometer',
+    label: { en: 'Feels like', fr: 'Ressenti', de: 'Gefühlt', es: 'Sensación' },
+  },
+  {
+    key: 'dew_point',
+    quantity: QUANTITIES.TEMPERATURE,
+    icon: 'droplet',
+    label: { en: 'Dew point', fr: 'Point de rosée', de: 'Taupunkt', es: 'Punto de rocío' },
+  },
+];
+const MAX_TILES = 5;
+
+const TEXTS = {
+  noSensor: {
+    en: 'No AcuRite sensor found in the My AcuRite account yet.',
+    fr: 'Aucun capteur AcuRite trouvé dans le compte My AcuRite pour le moment.',
+    de: 'Im My-AcuRite-Konto wurde noch kein AcuRite-Sensor gefunden.',
+    es: 'Todavía no se ha encontrado ningún sensor AcuRite en la cuenta My AcuRite.',
+  },
+  connection: { en: 'Connection', fr: 'Connexion', de: 'Verbindung', es: 'Conexión' },
+  online: { en: 'Online', fr: 'En ligne', de: 'Online', es: 'En línea' },
+  offline: { en: 'Offline', fr: 'Hors ligne', de: 'Offline', es: 'Sin conexión' },
+  unknown: { en: 'Unknown', fr: 'Inconnue', de: 'Unbekannt', es: 'Desconocida' },
+  battery: { en: 'Battery', fr: 'Pile', de: 'Batterie', es: 'Batería' },
+  batteryOk: { en: 'Normal', fr: 'Normale', de: 'Normal', es: 'Normal' },
+  batteryLow: { en: 'Low', fr: 'Faible', de: 'Schwach', es: 'Baja' },
+  windDirection: {
+    en: 'Wind direction',
+    fr: 'Direction du vent',
+    de: 'Windrichtung',
+    es: 'Dirección del viento',
+  },
+  lastReport: { en: 'Last report', fr: 'Dernier relevé', de: 'Letzte Meldung', es: 'Último dato' },
+  hub: { en: 'Hub', fr: 'Hub', de: 'Hub', es: 'Hub' },
+  refresh: { en: 'Refresh', fr: 'Actualiser', de: 'Aktualisieren', es: 'Actualizar' },
+  refreshed: {
+    en: 'AcuRite readings updated.',
+    fr: 'Relevés AcuRite mis à jour.',
+    de: 'AcuRite-Messwerte aktualisiert.',
+    es: 'Datos de AcuRite actualizados.',
   },
 };
 
-// A live tile references a feature by its external_id: read it from the
-// discovery payload itself, so the widget and the device never disagree.
-function featureExternalId(gladys, config, blueprint, category) {
-  const device = blueprint.buildDevice(gladys, config);
-  return device.features.find((feature) => feature.category === category).external_id;
+// "01/12/2026, 14:05" in the viewer's language, in the hub's time zone.
+function formatCheckIn(isoDate, language, timeZone) {
+  const date = new Date(isoDate ?? '');
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  const options = { dateStyle: 'short', timeStyle: 'short' };
+  try {
+    return new Intl.DateTimeFormat(language || 'en', { ...options, timeZone }).format(date);
+  } catch {
+    // Unknown language or time zone: fall back to the defaults.
+    return new Intl.DateTimeFormat('en', options).format(date);
+  }
 }
 
-function plugConnectionStatus(gladys, config) {
-  const { transport, degraded } = plug.transport(gladys, config);
-  const { value, color } = TRANSPORT_STATUS[transport];
-  if (degraded) {
+// A live tile when the device exists in Gladys (it follows the published
+// states in real time); a computed one otherwise (sensor not added yet).
+function buildTile(gladys, station, tile, config, createdDevices) {
+  const ids = stationIds(gladys, station);
+  if (createdDevices.has(ids.device)) {
     return {
-      value: { en: `${value.en} (degraded mode)`, fr: `${value.fr} (mode dégradé)` },
-      color: WIDGET_COLORS.WARNING,
+      type: 'value',
+      label: tile.label,
+      icon: tile.icon,
+      device_feature: ids.feature(tile.key),
     };
   }
-  return { value, color };
+  const component = {
+    type: 'value',
+    label: tile.label,
+    icon: tile.icon,
+    value: valueOf(station, tile.key, config),
+  };
+  if (tile.quantity !== QUANTITIES.UV) {
+    component.unit = unitSymbol(tile.quantity, config);
+  }
+  return component;
 }
 
+function statusItems(station, config, language) {
+  const online = isOnline(station, config);
+  const items = [
+    {
+      label: TEXTS.connection,
+      icon: 'wifi',
+      ...(online === null
+        ? { value: TEXTS.unknown, color: WIDGET_COLORS.NEUTRAL }
+        : online
+          ? { value: TEXTS.online, color: WIDGET_COLORS.SUCCESS }
+          : { value: TEXTS.offline, color: WIDGET_COLORS.DANGER }),
+    },
+  ];
+  if (station.battery) {
+    const low = isBatteryLow(station);
+    items.push({
+      label: TEXTS.battery,
+      icon: 'battery',
+      value: low ? TEXTS.batteryLow : TEXTS.batteryOk,
+      color: low ? WIDGET_COLORS.WARNING : WIDGET_COLORS.SUCCESS,
+    });
+  }
+  const direction = windDirectionLabel(station, config);
+  if (direction) {
+    items.push({
+      label: TEXTS.windDirection,
+      icon: 'navigation',
+      value: direction,
+      color: WIDGET_COLORS.INFO,
+    });
+  }
+  const checkIn = formatCheckIn(station.lastCheckIn, language, station.timezone ?? undefined);
+  if (checkIn) {
+    items.push({
+      label: TEXTS.lastReport,
+      icon: 'clock',
+      value: checkIn,
+      color: WIDGET_COLORS.NEUTRAL,
+    });
+  }
+  items.push({
+    label: TEXTS.hub,
+    icon: 'home',
+    value: String(station.hubName).slice(0, 40),
+    color: WIDGET_COLORS.NEUTRAL,
+  });
+  return items;
+}
+
+const message = (text) => ({
+  ttl_seconds: 300,
+  components: [{ type: 'text', variant: 'body', text }],
+});
+
 export const WIDGETS = {
-  [DEMO_STATUS_WIDGET]: {
-    // `settings` holds the per-instance values of the declared `settings`
-    // (none here); `language` and `units` are those of the user viewing the
-    // dashboard, for the values you format yourself. Multi-language objects
-    // (`{ en, fr }`) are picked by the core, like everywhere else.
-    async get(gladys, { config }) {
-      logger.debug(`onWidgetGet <- ${DEMO_STATUS_WIDGET}`);
+  [STATION_OVERVIEW_WIDGET]: {
+    async get({ gladys, service, settings = {}, language }) {
+      logger.debug(`onWidgetGet <- ${STATION_OVERVIEW_WIDGET}`);
+      const status = service.getStatus();
+      if (!status.configured) {
+        return message(STATUS_MESSAGES.missingCredentials);
+      }
+      if (status.lastRefreshAt === null && status.lastError === null) {
+        // Not read yet (startup): read once, with no scene event. Never after
+        // a failure: a refused password is not retried from a dashboard.
+        try {
+          await service.refresh({ emitEvents: false });
+        } catch {
+          // Shown below from the empty list and the connection status.
+        }
+      }
+      const stations = service.getStations();
+      const station =
+        (settings.device && findStation(gladys, stations, settings.device)) || stations[0];
+      if (!station) {
+        const error = service.getStatus().lastError;
+        return message(error ? STATUS_MESSAGES.unreachable : TEXTS.noSensor);
+      }
+      const config = service.getConfig();
+      const createdDevices = new Set((gladys.devices ?? []).map((device) => device.external_id));
+      const tiles = TILES.filter((tile) => valueOf(station, tile.key, config) !== null)
+        .slice(0, MAX_TILES)
+        .map((tile) => buildTile(gladys, station, tile, config, createdDevices));
       return {
-        // Reload policy: the computed parts below only change with the
-        // config, and index.js nudges the widget on every (re)connection and
-        // config update (see refreshWidgets) — the TTL is just a safety net.
+        // Each read of My AcuRite nudges the widget (see index.js): the TTL is
+        // only a safety net, aligned on the default refresh interval.
         ttl_seconds: 300,
         components: [
-          // Device-bound tiles: LIVE, they follow the published states over
-          // the core's real-time path. No TTL, no nudge involved.
-          {
-            type: 'value',
-            label: { en: 'Temperature', fr: 'Température' },
-            icon: 'thermometer',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              weatherStation,
-              DEVICE_FEATURE_CATEGORIES.TEMPERATURE_SENSOR,
-            ),
-          },
-          {
-            type: 'value',
-            label: { en: 'Office plug', fr: 'Prise du bureau' },
-            icon: 'zap',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              plug,
-              DEVICE_FEATURE_CATEGORIES.ENERGY_SENSOR,
-            ),
-          },
-          // Computed rows: what the integration knows that no device feature
-          // carries. Served from the core cache until the TTL or a nudge.
-          {
-            type: 'status',
-            items: [
-              {
-                label: { en: 'Plug connection', fr: 'Connexion de la prise' },
-                icon: 'wifi',
-                ...plugConnectionStatus(gladys, config),
-              },
-              {
-                label: { en: 'Observed location', fr: 'Position observée' },
-                icon: 'map-pin',
-                value: `${config.latitude.toFixed(2)}, ${config.longitude.toFixed(2)}`,
-                color: WIDGET_COLORS.NEUTRAL,
-              },
-            ],
-          },
-          // `params` are declared HERE and sent back as-is: the handler never
-          // receives user input (a dashboard can hang on a public wall).
+          { type: 'text', variant: 'heading', text: String(station.name).slice(0, 40) },
+          ...tiles,
+          { type: 'status', items: statusItems(station, config, language) },
           {
             type: 'button',
-            label: { en: 'Identify the light', fr: 'Identifier la lampe' },
-            icon: 'eye',
+            label: TEXTS.refresh,
+            icon: 'refresh-cw',
             style: 'secondary',
-            action: {
-              key: DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT,
-              params: { device: light.deviceExternalId(gladys) },
-            },
+            action: { key: WIDGET_ACTIONS.REFRESH },
           },
         ],
       };
     },
 
-    // Resolve an optional toast (string or multi-language object, ≤ 200
-    // characters). After a successful action the core drops the cached
-    // content and every open dashboard refetches it: no nudge needed.
-    async action(gladys, { actionKey, params, config }) {
-      logger.info(`onWidgetAction <- ${DEMO_STATUS_WIDGET}.${actionKey}`);
-      if (actionKey === DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT) {
-        return identifyDevice(gladys, params.device, config);
+    async action({ service, actionKey }) {
+      logger.info(`onWidgetAction <- ${STATION_OVERVIEW_WIDGET}.${actionKey}`);
+      if (actionKey === WIDGET_ACTIONS.REFRESH) {
+        // A tap is a user request: no scene event from this read.
+        await service.refresh({ emitEvents: false });
+        return TEXTS.refreshed;
       }
-      // Throwing acks the action as failed: the message reaches the user.
       throw new Error(`Unknown widget action: ${actionKey}`);
     },
   },
 };
 
-/**
- * Freshness nudge: ask the core to re-pull every widget NOW instead of
- * waiting for the content TTL. Call it when you KNOW a computed content
- * changed (here: the config, which drives the plug transport and the observed
- * location) — and after every (re)connection, since the nudges are
- * fire-and-forget: rate-limited core-side to 1 per 10 s per widget, dropped
- * silently while disconnected.
- */
+/** Ask the core to re-pull every widget now (after each read of My AcuRite). */
 export function refreshWidgets(gladys) {
   for (const key of Object.keys(WIDGETS)) {
     gladys.requestWidgetRefresh(key);
