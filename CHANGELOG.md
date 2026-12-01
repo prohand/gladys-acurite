@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
 ### Added
 
 - First version of the AcuRite integration, created from the Gladys JavaScript template.
@@ -30,4 +32,5 @@ the notes of the version's GitHub Release.
 
 - The template's demo devices (weather station, switch, light, plug, motion sensor, camera), the Open-Meteo example, the `identify` action, the `motion_detected` trigger, the `identify_device` scene action and the `demo_status` widget.
 
-[Unreleased]: https://github.com/prohand/gladys-acurite/commits/main
+[Unreleased]: https://github.com/prohand/gladys-acurite/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/prohand/gladys-acurite/releases/tag/v1.1.0
