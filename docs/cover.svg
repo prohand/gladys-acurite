@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="534" viewBox="0 0 800 534">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#003a70"/>
+      <stop offset="1" stop-color="#0072ce"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd25a"/>
+      <stop offset="1" stop-color="#f5a623"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="534" fill="url(#sky)"/>
+  <!-- soft rings in the background -->
+  <circle cx="610" cy="250" r="230" fill="#ffffff" opacity="0.05"/>
+  <circle cx="610" cy="250" r="160" fill="#ffffff" opacity="0.05"/>
+
+  <!-- sun behind a cloud -->
+  <circle cx="660" cy="130" r="48" fill="url(#sun)"/>
+  <g fill="#ffffff">
+    <circle cx="610" cy="160" r="34"/>
+    <circle cx="652" cy="146" r="42"/>
+    <circle cx="698" cy="166" r="30"/>
+    <rect x="580" y="160" width="146" height="36" rx="18"/>
+  </g>
+
+  <!-- weather station: mast, anemometer, wind vane and sensor box -->
+  <g stroke="#ffffff" stroke-linecap="round" fill="none">
+    <line x1="560" y1="250" x2="560" y2="470" stroke-width="10"/>
+    <line x1="510" y1="470" x2="610" y2="470" stroke-width="10"/>
+    <!-- anemometer arms -->
+    <line x1="560" y1="250" x2="500" y2="235" stroke-width="6"/>
+    <line x1="560" y1="250" x2="620" y2="235" stroke-width="6"/>
+    <line x1="560" y1="250" x2="560" y2="215" stroke-width="6"/>
+  </g>
+  <g fill="#7fd1ff">
+    <path d="M482 222 a20 20 0 0 1 36 18 z"/>
+    <path d="M602 222 a20 20 0 0 1 36 18 z"/>
+    <path d="M542 196 a20 20 0 0 1 36 18 z"/>
+  </g>
+  <circle cx="560" cy="250" r="10" fill="#ffffff"/>
+  <!-- wind vane -->
+  <g fill="#ffffff">
+    <rect x="556" y="300" width="80" height="8" rx="4"/>
+    <path d="M636 288 l28 16 l-28 16 z"/>
+    <path d="M556 290 l-22 0 l10 14 l-10 14 l22 0 z"/>
+  </g>
+  <!-- sensor box with a thermometer -->
+  <rect x="520" y="350" width="80" height="80" rx="14" fill="#ffffff"/>
+  <rect x="532" y="364" width="56" height="8" rx="4" fill="#0072ce" opacity="0.35"/>
+  <rect x="532" y="380" width="56" height="8" rx="4" fill="#0072ce" opacity="0.35"/>
+  <rect x="532" y="396" width="56" height="8" rx="4" fill="#0072ce" opacity="0.35"/>
+  <rect x="532" y="412" width="56" height="8" rx="4" fill="#0072ce" opacity="0.35"/>
+  <!-- wind lines -->
+  <g stroke="#7fd1ff" stroke-width="6" stroke-linecap="round" opacity="0.8">
+    <line x1="660" y1="380" x2="740" y2="380"/>
+    <line x1="680" y1="404" x2="760" y2="404"/>
+    <line x1="650" y1="428" x2="720" y2="428"/>
+  </g>
+
+  <!-- name -->
+  <text x="60" y="250" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="84" font-weight="bold" fill="#ffffff">AcuRite</text>
+  <text x="64" y="304" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="28" fill="#cfe8ff">Weather stations &amp; sensors</text>
+  <rect x="64" y="340" width="120" height="6" rx="3" fill="#7fd1ff"/>
+  <text x="64" y="392" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="24" fill="#ffffff" opacity="0.85">for Gladys Assistant</text>
+</svg>
