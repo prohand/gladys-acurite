@@ -39,7 +39,7 @@ export const SCENE_ACTIONS = {
     const config = service.getConfig();
     const outputs = {
       summary: stationSummary(station, config),
-      online: isOnline(station, config) !== false,
+      online: isOnline(station, config, service.now()) !== false,
       battery_low: isBatteryLow(station),
       last_check_in: station.lastCheckIn ?? '',
     };
