@@ -145,8 +145,8 @@ function buildTile(gladys, station, tile, config, createdDevices) {
   return component;
 }
 
-function statusItems(station, config, language) {
-  const online = isOnline(station, config);
+function statusItems(station, config, language, now) {
+  const online = isOnline(station, config, now);
   const items = [
     {
       label: TEXTS.connection,
@@ -235,7 +235,7 @@ export const WIDGETS = {
         components: [
           { type: 'text', variant: 'heading', text: String(station.name).slice(0, 40) },
           ...tiles,
-          { type: 'status', items: statusItems(station, config, language) },
+          { type: 'status', items: statusItems(station, config, language, service.now()) },
           {
             type: 'button',
             label: TEXTS.refresh,

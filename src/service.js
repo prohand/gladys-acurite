@@ -300,6 +300,7 @@ export function createAcuRiteService(
     },
 
     getConfig: () => config,
+    now: () => now(),
     getStations: () => stations,
     getStatus: () => ({
       configured: client !== null,
