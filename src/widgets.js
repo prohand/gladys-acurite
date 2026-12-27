@@ -13,6 +13,7 @@ import { isBatteryLow, isOnline, stationIds } from './devices/station.js';
 import { QUANTITIES } from './acurite/sensors.js';
 import { unitSymbol, valueOf, windDirectionLabel } from './summary.js';
 import { STATUS_MESSAGES } from './service.js';
+import { dateFormatter } from './dateFormatter.js';
 
 const logger = createLogger({ name: 'widgets' });
 
@@ -114,10 +115,10 @@ function formatCheckIn(isoDate, language, timeZone) {
   }
   const options = { dateStyle: 'short', timeStyle: 'short' };
   try {
-    return new Intl.DateTimeFormat(language || 'en', { ...options, timeZone }).format(date);
+    return dateFormatter(language || 'en', { ...options, timeZone }).format(date);
   } catch {
     // Unknown language or time zone: fall back to the defaults.
-    return new Intl.DateTimeFormat('en', options).format(date);
+    return dateFormatter('en', options).format(date);
   }
 }
 
