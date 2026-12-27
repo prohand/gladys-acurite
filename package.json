@@ -1,6 +1,6 @@
 {
   "name": "gladys-acurite",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "private": true,
   "description": "AcuRite weather stations and sensors (My AcuRite cloud) for Gladys Assistant.",
   "type": "module",

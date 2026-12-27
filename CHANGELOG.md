@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-27
+
 ### Fixed
 
 - Memory growth: the date formatters are now reused instead of being created again for every date, which could fill the memory of the container over time.
@@ -40,6 +42,7 @@ the notes of the version's GitHub Release.
 
 - The template's demo devices (weather station, switch, light, plug, motion sensor, camera), the Open-Meteo example, the `identify` action, the `motion_detected` trigger, the `identify_device` scene action and the `demo_status` widget.
 
-[Unreleased]: https://github.com/prohand/gladys-acurite/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/prohand/gladys-acurite/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/prohand/gladys-acurite/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/prohand/gladys-acurite/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/prohand/gladys-acurite/releases/tag/v1.1.0
